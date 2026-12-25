@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-fraunces: "Fraunces", Georgia, serif;
+  --font-manrope: "Manrope", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background-color: #F3EDE3;
+  color: #29291F;
+}
+
+::selection {
+  background-color: #163A2B;
+  color: #F3EDE3;
+}
+
+/* Visible keyboard focus ring, brand-colored */
+:focus-visible {
+  outline: 2px solid #163A2B;
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.container-edit {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+@media (min-width: 768px) {
+  .container-edit {
+    padding-left: 3rem;
+    padding-right: 3rem;
+  }
+}
+.scene { perspective: 900px; }
+.grid3d { display: grid; grid-template-columns: repeat(4, 64px); gap: 10px; transform: rotateX(55deg) rotateZ(45deg); animation: float 7s ease-in-out infinite; }
+.grid3d span { height: 64px; border: 1px solid #f3ede3aa; background: #f3ede322; border-radius: 6px; }
+.grid3d .picked { background: #c2a25a; box-shadow: 10px 10px 0 #0004; }
+.lift { transition: transform .3s, box-shadow .3s; }
+.lift:hover { transform: translateY(-6px); box-shadow: 0 20px 40px -20px #0006; }
+.rise { animation: rise .9s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes float { 50% { translate: 0 -14px; } }
+.fade { animation: fade .45s ease; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fade, .rise, .grid3d { animation: none; } .lift { transition: none; } }
+.tilt { transform-style: preserve-3d; transition: transform .2s ease-out; }
+/* Scroll reveal: browsers without scroll timelines simply show the content. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main section:not(:first-child), main ol > li { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+@keyframes reveal { from { opacity: 0; transform: translateY(40px); } }

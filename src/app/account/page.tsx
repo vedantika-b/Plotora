@@ -1,0 +1,240 @@
+"use client";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { SettingsForm } from "@/components/Settings";
+import { supabase } from "@/lib/supabase";
+
+const box = "rounded-xl border p-3", btn = "rounded-full bg-olive px-5 py-2 text-ivory";
+const FIELDS = [["plot_number", "Plot number"], ["project_name", "Project name"], ["city", "City"], ["locality", "Locality"], ["area_sqft", "Area (sq ft)"], ["price", "Price (₹)"], ["facing", "Facing"], ["contact_whatsapp", "WhatsApp with country code, digits only"], ["description", "Description"], ["dimensions", "Dimensions, e.g. 30 x 40 ft"], ["amenities", "Amenities, comma separated"], ["latitude", "Latitude (optional)"], ["longitude", "Longitude (optional)"]];
+
+export default function Account() {
+  const [me, setMe] = useState<any>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [msg, setMsg] = useState("");
+  const [notes, setNotes] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [editing, setEditing] = useState<any>(null);
+  const [docs, setDocs] = useState<any[]>([]);
+  const [find, setFind] = useState("");
+  const [picked, setTab] = useState("");
+  const [editProject, setEditProject] = useState<any>(null);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [saved, setSaved] = useState<any[]>([]);
+  const [leads, setLeads] = useState<any[]>([]);
+
+  const load = useCallback(async () => {
+    if (!supabase) return setMsg("Supabase is not configured.");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return setMe(null);
+    const { data: profile, error } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+    if (error) return setMsg(error.message);
+    setMe(profile);
+    let query = supabase.from("properties").select("*").order("created_at", { ascending: false });
+    if (profile.role !== "admin") query = query.eq("owner_id", user.id);
+    const res = await query;
+    setRows(res.data ?? []);
+    setDocs((await supabase.from("documents").select("*")).data ?? []);
+    setNotes((await supabase.from("listing_approvals").select("*").order("id", { ascending: false })).data ?? []);
+    if (profile.role === "admin") setUsers((await supabase.from("profiles").select("id,full_name,role")).data ?? []);
+    let pq = supabase.from("projects").select("*");
+    if (profile.role !== "admin") pq = pq.eq("owner_id", user.id);
+    setProjects((await pq).data ?? []);
+    setSaved((await supabase.from("favourites").select("properties(id,plot_number,project_name)")).data ?? []);
+    setLeads((await supabase.from("enquiries").select("id,created_at,name,phone,properties(id,plot_number,project_name)").order("created_at", { ascending: false })).data ?? []);
+    if (res.error) setMsg(res.error.message);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget, data = new FormData(form);
+    const files = (data.getAll("images") as File[]).filter((f) => f.size);
+    const papers = (data.getAll("documents") as File[]).filter((f) => f.size);
+    data.delete("images"); data.delete("documents");
+    const values: Record<string, any> = Object.fromEntries(data);
+    values.project_id = values.project_id || null;
+    values.latitude = values.latitude || null;
+    values.longitude = values.longitude || null;
+    const table = supabase!.from("properties");
+    const { data: plot, error } = await (editing ? table.update(values).eq("id", editing.id) : table.insert(values)).select("id").single();
+    if (error) return setMsg(error.message);
+    let failed = 0;
+    for (const file of files) {
+      const path = `${me.id}/${plot.id}/${crypto.randomUUID()}`;
+      const up = await supabase!.storage.from("plot-images").upload(path, file);
+      if (up.error || (await supabase!.from("property_images").insert({ property_id: plot.id, path })).error) failed++;
+    }
+    for (const file of papers) {
+      const path = `${me.id}/${plot.id}/${crypto.randomUUID()}`;
+      const up = await supabase!.storage.from("documents").upload(path, file);
+      if (up.error || (await supabase!.from("documents").insert({ property_id: plot.id, path, name: file.name })).error) failed++;
+    }
+    setMsg(failed ? `Submitted, but ${failed} file(s) failed to upload.` : "Submitted for approval.");
+    form.reset(); setEditing(null); load();
+  }
+  async function addProject(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const files = [["image_path", data.get("image") as File], ["layout_path", data.get("layout") as File]] as const;
+    data.delete("image"); data.delete("layout");
+    const values: Record<string, any> = Object.fromEntries(data);
+    for (const [column, file] of files) {
+      if (!file?.size) continue;
+      const path = `${me.id}/projects/${crypto.randomUUID()}`;
+      const up = await supabase!.storage.from("plot-images").upload(path, file);
+      if (up.error) return setMsg(up.error.message);
+      values[column] = path;
+    }
+    const table = supabase!.from("projects");
+    const { error } = await (editProject ? table.update(values).eq("id", editProject.id) : table.insert(values));
+    setMsg(error ? error.message : "Project submitted for approval.");
+    if (!error) { form.reset(); setEditProject(null); load(); }
+  }
+  async function review(id: string, decision: string, kind = "property") {
+    const note = decision === "approved" ? null : window.prompt("Reason or correction notes");
+    if (decision !== "approved" && !note) return;
+    const { error } = await supabase!.rpc("review_listing", { p_kind: kind, p_id: id, p_decision: decision, p_note: note });
+    setMsg(error ? error.message : "Saved.");
+    load();
+  }
+
+  async function feature(table: string, x: any) {
+    const { error } = await supabase!.from(table).update({ featured: !x.featured }).eq("id", x.id);
+    setMsg(error ? error.message : "Saved.");
+    load();
+  }
+
+  async function openDoc(path: string) {
+    const { data, error } = await supabase!.storage.from("documents").createSignedUrl(path, 60);
+    if (error) return setMsg(error.message);
+    window.location.assign(data.signedUrl);
+  }
+  async function remove(table: string, id: string) {
+    if (!window.confirm("Delete this listing permanently?")) return;
+    const { error } = await supabase!.from(table).delete().eq("id", id);
+    setMsg(error ? error.message : "Deleted.");
+    load();
+  }
+  async function setRole(user: string, role: string) {
+    const { error } = await supabase!.rpc("set_user_role", { p_user: user, p_role: role });
+    setMsg(error ? error.message : "Role updated.");
+    load();
+  }
+  const match = (x: any) => JSON.stringify(x).toLowerCase().includes(find.toLowerCase());
+
+  const tabs: [string, string][] = me?.role === "admin" ? [["overview", "Overview"], ["listings", "Listings"], ["users", "Users"], ["activity", "Enquiries"], ["settings", "Settings"]]
+    : me?.role === "buyer" ? [["activity", "My activity"]]
+    : [["listings", "My listings"], ["plot", "Add plot"], ["project", "Add project"], ["activity", "Activity"]];
+  const tab = tabs.some(([id]) => id === picked) ? picked : tabs[0][0];
+
+  return (
+    <main className="container-edit py-10">
+      
+      <p role="status" className="my-3">{msg}</p>
+      {!me ? (
+        <p>Please <Link href="/login" className="underline">log in</Link> to see your dashboard.</p>
+      ) : (
+        <>
+          <div className="rise flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-olive p-6 text-ivory">
+            <div><h1 className="font-display text-3xl capitalize">{me.role} dashboard</h1><p>{me.full_name}</p></div>
+            <button className="rounded-full border border-ivory px-5 py-2" onClick={async () => { await supabase!.auth.signOut(); setRows([]); load(); }}>Log out</button>
+          </div>
+          <div className="my-5 flex flex-wrap gap-3">
+            {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={`rounded-full px-5 py-2 transition hover:-translate-y-0.5 ${tab === id ? "bg-olive text-ivory shadow-lg" : "bg-white"}`}>{label}</button>)}
+          </div>
+          <div hidden={tab !== "overview"}>
+          {me.role === "admin" && (
+            <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {([["Buyers", users.filter((u) => u.role === "buyer").length], ["Sellers", users.filter((u) => u.role === "seller").length], ["Agents", users.filter((u) => u.role === "agent").length], ["Plots", rows.length], ["Projects", projects.length],
+                ...["pending", "approved", "rejected"].map((s) => [`${s} listings`, [...rows, ...projects].filter((x) => x.status === s).length])] as [string, number][]).map(([label, n]) => (
+                <div key={label} className="rounded-2xl bg-white p-4"><p className="text-3xl text-olive">{n}</p><p className="capitalize">{label}</p></div>
+              ))}
+            </div>
+          )}
+          {me.role === "admin" && <Link href="/admin" className="my-3 block w-fit rounded-full bg-olive px-5 py-2 text-ivory">Open admin table</Link>}
+          {me.role === "buyer" && <p className="mt-4">Browse approved plots on Explore Plots.</p>}
+          </div>
+          <div hidden={tab !== "plot"}>
+          {(me.role === "seller" || me.role === "agent") && (
+            <form key={editing?.id ?? "new"} onSubmit={submit} className="my-6 grid gap-3 md:grid-cols-2">
+              <h2 className="font-display text-2xl md:col-span-2">{editing ? `Edit plot ${editing.plot_number}` : "New plot"}</h2>
+              {editing && <p className="md:col-span-2">{editing.status === "approved" ? "The current listing stays live until admin approves your changes. New photos cannot be added to an approved plot. Availability changes apply at once." : "Saving sends this plot for approval."} <button type="button" className="underline" onClick={() => setEditing(null)}>Cancel</button></p>}
+              {FIELDS.map(([n, label]) => <input key={n} name={n} defaultValue={editing?.[n] ?? ""} placeholder={label} required={!["locality", "facing", "description", "dimensions", "amenities", "latitude", "longitude"].includes(n)} type={n === "price" || n === "area_sqft" ? "number" : "text"} className={box} />)}
+              <select name="type" defaultValue={editing?.type} className={box}><option>Residential</option><option>Commercial</option></select>
+              <select name="availability" defaultValue={editing?.availability} className={box}><option>Available</option><option>Sold</option></select>
+              <select name="project_id" defaultValue={editing?.project_id ?? ""} className={box}><option value="">No registered project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              <label>Photos (JPG, PNG or WebP, 5 MB each) <input name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" /></label>
+              <label>Supporting documents (PDF, JPG or PNG; only you and admin can see them) <input name="documents" type="file" multiple accept="application/pdf,image/jpeg,image/png" /></label>
+              <button className={btn}>{editing ? "Resubmit plot" : "Submit plot"}</button>
+            </form>
+          )}
+          </div>
+          <div hidden={tab !== "project"}>
+          {(me.role === "seller" || me.role === "agent") && (
+            <form id="project-form" key={editProject?.id ?? "new-project"} onSubmit={addProject} className="my-6 grid gap-3 md:grid-cols-2">
+              <h2 className="font-display text-2xl md:col-span-2">{editProject ? `Edit project ${editProject.name}` : "New project"}</h2>
+              {editProject && <p className="md:col-span-2">{editProject.status === "approved" ? "The current project stays live until admin approves your changes." : "Saving sends this project for approval."} Choose a file only to replace the current one. <button type="button" className="underline" onClick={() => setEditProject(null)}>Cancel</button></p>}
+              <input name="name" defaultValue={editProject?.name ?? ""} required placeholder="Project name" className={box} />
+              <input name="city" defaultValue={editProject?.city ?? ""} required placeholder="City" className={box} />
+              <input name="description" defaultValue={editProject?.description ?? ""} placeholder="Description" className={box} />
+              <select name="type" defaultValue={editProject?.type} className={box}><option>Residential</option><option>Commercial</option><option>Land</option></select>
+              <label>Project photo <input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+              <label>Layout map (image or PDF) <input name="layout" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
+              <button className={btn}>{editProject ? "Resubmit project" : "Submit project"}</button>
+            </form>
+          )}
+          </div>
+          <div hidden={tab !== "listings"}>
+          {me.role === "admin" && <input aria-label="Search listings and users" placeholder="Search listings and users…" value={find} onChange={(e) => setFind(e.target.value)} className={`${box} w-full`} />}
+          {me.role !== "buyer" && rows.filter(match).map((p) => (
+            <div key={p.id} className="my-2 rounded-xl bg-white p-4">
+              <Link href={`/plots/${p.id}`} className="font-bold underline">Plot {p.plot_number}, {p.project_name}</Link> · {p.city} · {p.area_sqft} sq ft · ₹{p.price} · {p.type} · {p.status}
+              <p className="text-sm">{p.description} WhatsApp: {p.contact_whatsapp}</p>
+              {p.pending_changes && <p className="text-sm text-terracotta">Your edit is waiting for admin approval.</p>}
+              {docs.filter((d) => d.property_id === p.id).map((d) => <button key={d.id} className="mr-3 underline" onClick={() => openDoc(d.path)}>{d.name}</button>)}
+              {(p.status === "rejected" || p.status === "corrections") && <p className="text-sm text-red-700">Admin note: {notes.find((n) => n.listing_id === p.id)?.note}</p>}
+              {me.role !== "admin" && <button className="underline" onClick={() => { setEditing({ ...p, ...p.pending_changes, availability: p.availability }); setTab("plot"); window.scrollTo(0, 0); }}>Edit</button>}
+              {me.role === "admin" && <div className="mt-2 flex gap-3">
+                {[["approved", "Approve"], ["rejected", "Reject"], ["corrections", "Request corrections"]].map(([d, l]) => <button key={d} disabled={p.status === d} className="underline disabled:no-underline disabled:opacity-40" onClick={() => review(p.id, d)}>{l}</button>)}
+                <button className="underline" onClick={() => feature("properties", p)}>{p.featured ? "Unfeature" : "Feature"}</button>
+                <button className="underline" onClick={() => remove("properties", p.id)}>Delete</button>
+              </div>}
+            </div>
+          ))}
+          {me.role !== "buyer" && !rows.length && !projects.length && <p className="rounded-2xl bg-white p-8 text-center">No listings yet.</p>}
+          {me.role !== "buyer" && projects.filter(match).map((p) => (
+            <div key={p.id} className="my-2 rounded-xl bg-white p-4">
+              <b>Project: {p.name}</b> · {p.city} · {p.type} · {p.status}<p className="text-sm">{p.description}</p>
+              {p.pending_changes && <p className="text-sm text-terracotta">An edit is waiting for admin approval.</p>}
+              {me.role !== "admin" && <button className="underline" onClick={() => { setEditProject({ ...p, ...p.pending_changes }); setTab("project"); setTimeout(() => document.getElementById("project-form")?.scrollIntoView()); }}>Edit</button>}
+              {(p.status === "rejected" || p.status === "corrections") && <p className="text-sm text-red-700">Admin note: {notes.find((n) => n.listing_id === p.id)?.note}</p>}
+              {me.role === "admin" && <div className="flex gap-3">{[["approved", "Approve"], ["rejected", "Reject"], ["corrections", "Request corrections"]].map(([d, l]) => <button key={d} disabled={p.status === d} className="underline disabled:no-underline disabled:opacity-40" onClick={() => review(p.id, d, "project")}>{l}</button>)}<button className="underline" onClick={() => feature("projects", p)}>{p.featured ? "Unfeature" : "Feature"}</button><button className="underline" onClick={() => remove("projects", p.id)}>Delete</button></div>}
+            </div>
+          ))}
+          </div>
+          <div hidden={tab !== "settings"}>{tab === "settings" && <SettingsForm />}</div>
+          <div hidden={tab !== "users"}>
+          {me.role === "admin" && (
+            <section>
+              <input aria-label="Search users" placeholder="Search users…" value={find} onChange={(e) => setFind(e.target.value)} className={`${box} w-full`} />
+              {users.filter(match).map((u) => (
+                <p key={u.id} className="my-2">{u.full_name || "No name"} · {u.role === "admin" ? "admin" : (
+                  <select aria-label={`Role of ${u.full_name}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} className="rounded border p-1"><option>buyer</option><option>seller</option><option>agent</option></select>
+                )}</p>
+              ))}
+            </section>
+          )}
+          </div>
+          <div hidden={tab !== "activity"}>
+          <h2 className="mt-8 font-display text-2xl">Saved plots</h2>
+          {saved.length ? saved.map((x) => <p key={x.properties?.id}><Link className="underline" href={`/plots/${x.properties?.id}`}>Plot {x.properties?.plot_number}, {x.properties?.project_name}</Link></p>) : <p>None yet.</p>}
+          <h2 className="mt-6 font-display text-2xl">Enquiries</h2>
+          {leads.length ? leads.map((x) => <p key={x.id}>Plot {x.properties?.plot_number}, {x.properties?.project_name} · {new Date(x.created_at).toLocaleDateString("en-IN")}
+            {x.phone ? <> · {x.name} · <a className="underline" href={`tel:+${x.phone.length === 10 ? "91" : ""}${x.phone}`}>{x.phone}</a></> : " · WhatsApp click"}</p>) : <p>None yet.</p>}
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
