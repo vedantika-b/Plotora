@@ -4,3 +4,5 @@
 3. npm install && npm run dev
 4. Sign up at /account, then make yourself admin:
    update profiles set role='admin' where id=(select id from auth.users where email='YOUR_EMAIL');
+
+# Plotora
