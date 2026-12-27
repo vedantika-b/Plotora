@@ -66,14 +66,14 @@ export default function Plots() {
               </Link>
               <div className="flex flex-1 flex-col p-5">
                 <p className="font-display text-2xl text-olive">₹{Number(p.price).toLocaleString("en-IN")}</p>
-                <h2 className="mt-1 break-words font-display text-xl">Plot {p.plot_number}, {p.project_name}</h2>
+                <h2 className="mt-1 break-words font-display text-xl">Plot {p.plot_number}{p.project_name ? `, ${p.project_name}` : ""}</h2>
                 <p className="text-charcoal/70">{[p.locality, p.city].filter(Boolean).join(", ")}</p>
                 <p className="my-3 text-sm">{p.area_sqft} sq ft · {p.facing || "Facing not given"}</p>
                 <div className="mt-auto flex gap-2 text-center text-sm">
                   <Link href={`/plots/${p.id}`} className="flex-1 rounded-full border border-olive py-2.5 text-olive transition hover:bg-olive hover:text-ivory">View details</Link>
                   {p.availability === "Available" && (
                     <a className="flex-1 rounded-full bg-olive py-2.5 text-ivory" target="_blank" rel="noopener noreferrer"
-                      href={`https://wa.me/${p.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${p.plot_number}.\nProject: ${p.project_name}\nLocation: ${p.city}\nPlease share more details.`)}`}>WhatsApp</a>
+                      href={`https://wa.me/${p.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${p.plot_number}.${p.project_name ? `\nProject: ${p.project_name}` : ""}\nLocation: ${p.city}\nPlease share more details.`)}`}>WhatsApp</a>
                   )}
                 </div>
               </div>

@@ -32,7 +32,7 @@ export default function Admin() {
     setHistory((log.data ?? []).map((h) => {
       const plot = data?.find((p) => p.id === h.listing_id);
       return { ...h,
-        listing: plot ? `Plot ${plot.plot_number}, ${plot.project_name}` : projects.data?.find((p) => p.id === h.listing_id)?.name ?? "Deleted listing",
+        listing: plot ? `Plot ${plot.plot_number}${plot.project_name ? `, ${plot.project_name}` : ""}` : projects.data?.find((p) => p.id === h.listing_id)?.name ?? "Deleted listing",
         reviewer: people.data?.find((u) => u.id === h.reviewer_id)?.full_name || "Admin" };
     }));
     setMsg(error ? error.message : "");
@@ -88,7 +88,7 @@ export default function Admin() {
       {editing && (
         <form key={editing.id} onSubmit={save} className="mb-5 grid gap-3 rounded-2xl bg-white p-5 md:grid-cols-4">
           {[["plot_number", "Plot number"], ["project_name", "Project"], ["city", "City"], ["price", "Price (₹)"]].map(([n, label]) => (
-            <label key={n} className="text-sm">{label}<input name={n} required type={n === "price" ? "number" : "text"} defaultValue={editing[n]} className="block w-full rounded-lg border p-2" /></label>
+            <label key={n} className="text-sm">{label}<input name={n} required={n !== "project_name"} type={n === "price" ? "number" : "text"} defaultValue={editing[n]} className="block w-full rounded-lg border p-2" /></label>
           ))}
           <select name="type" aria-label="Category" defaultValue={editing.type} className="rounded-lg border p-2"><option>Residential</option><option>Commercial</option></select>
           <select name="availability" aria-label="Availability" defaultValue={editing.availability} className="rounded-lg border p-2"><option>Available</option><option>Sold</option></select>
@@ -110,7 +110,7 @@ export default function Admin() {
       ))}
       {rows.filter((p) => p.pending_changes).map((p) => (
         <div key={p.id} className="mb-4 rounded-2xl border-2 border-terracotta bg-white p-5">
-          <h2 className="font-display text-xl">Edit waiting: Plot {p.plot_number}, {p.project_name}</h2>
+          <h2 className="font-display text-xl">Edit waiting: Plot {p.plot_number}{p.project_name ? `, ${p.project_name}` : ""}</h2>
           <ul className="my-2 text-sm">
             {Object.entries(p.pending_changes).filter(([k, v]) => String(v ?? "") !== String(p[k] ?? "")).map(([k, v]) => <li key={k} className="break-words"><b className="capitalize">{k.replace(/_/g, " ")}</b>: {String(p[k] ?? "empty")} → {String(v ?? "empty")}</li>)}
           </ul>
@@ -124,7 +124,7 @@ export default function Admin() {
           <tbody>
             {shown.map((p) => (
               <tr key={p.id} className="border-b border-charcoal/5">
-                <td className="px-4 py-3 font-medium"><Link href={`/plots/${p.id}`}>Plot {p.plot_number}, {p.project_name}</Link></td>
+                <td className="px-4 py-3 font-medium"><Link href={`/plots/${p.id}`}>Plot {p.plot_number}{p.project_name ? `, ${p.project_name}` : ""}</Link></td>
                 <td className="px-4 py-3">{p.type}</td>
                 <td className="px-4 py-3">₹{Number(p.price).toLocaleString("en-IN")}</td>
                 <td className="px-4 py-3">{p.availability}</td>

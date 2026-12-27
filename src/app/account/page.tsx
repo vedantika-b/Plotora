@@ -93,7 +93,7 @@ export default function Account() {
       if (approved.error) return setMsg(approved.error.message);
     }
     setMsg(failed ? `Submitted, but ${failed} file(s) failed to upload.` :  me.role === "admin" ? "Plot published." : "Submitted for approval.");
-    form.reset(); setEditing(null); load();
+    form.reset(); setEditing(null); setTab("listings"); load();
   }
   async function addProject(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -118,7 +118,7 @@ export default function Account() {
       if (approved.error) return setMsg(approved.error.message);
     }
     setMsg(error ? (error.code === "23505" ? "This project is already added." : error.message) : me.role === "admin" ? "Project published." : "Project submitted for approval.");
-    if (!error) { form.reset(); setEditProject(null); load(); }
+    if (!error) { form.reset(); setEditProject(null); setTab("listings"); load(); }
   }
   async function review(id: string, decision: string, kind = "property") {
     const note = decision === "approved" ? null : window.prompt("Reason or correction notes");
@@ -162,7 +162,7 @@ export default function Account() {
   return (
     <main className="container-edit py-10">
       
-      <p role="status" className="my-3">{msg}</p>
+      <p role="status" onClick={() => setMsg("")} className={msg ? "fixed inset-x-4 bottom-4 z-30 mx-auto max-w-xl cursor-pointer break-words rounded-2xl bg-charcoal p-4 text-center text-ivory shadow-xl" : "sr-only"}>{msg}</p>
       {!me ? (
         <p>Please <Link href="/login" className="underline">log in</Link> to see your dashboard.</p>
       ) : (
@@ -191,7 +191,7 @@ export default function Account() {
             <form key={editing?.id ?? preset?.id ?? "new"} onSubmit={(e) => once(e, submit)} className="my-6 grid gap-3 md:grid-cols-2">
               <h2 className="font-display text-2xl md:col-span-2">{editing ? `Edit plot ${editing.plot_number}` : "New plot"}</h2>
               {editing && <p className="md:col-span-2">{editing.status === "approved" ? "The current listing stays live until admin approves your changes. New photos cannot be added to an approved plot. Availability changes apply at once." : "Saving sends this plot for approval."} <button type="button" className="underline" onClick={() => setEditing(null)}>Cancel</button></p>}
-              {FIELDS.map(([n, label]) => <input key={n} name={n} defaultValue={editing?.[n] ?? (n === "project_name" ? preset?.name : n === "city" ? preset?.city : "") ?? ""} placeholder={label} required={!["locality", "facing", "description", "dimensions", "amenities", "latitude", "longitude"].includes(n)} type={n === "price" || n === "area_sqft" ? "number" : "text"} className={box} />)}
+              {FIELDS.map(([n, label]) => <input key={n} name={n} defaultValue={editing?.[n] ?? (n === "project_name" ? preset?.name : n === "city" ? preset?.city : "") ?? ""} placeholder={n === "project_name" && me.role === "admin" ? "Project name (optional)" : label} required={!["locality", "facing", "description", "dimensions", "amenities", "latitude", "longitude"].includes(n) && !(n === "project_name" && me.role === "admin")} type={n === "price" || n === "area_sqft" ? "number" : "text"} className={box} />)}
               <select name="type" defaultValue={editing?.type} className={box}><option>Residential</option><option>Commercial</option></select>
               <select name="availability" defaultValue={editing?.availability} className={box}><option>Available</option><option>Sold</option></select>
               <select name="project_id" defaultValue={editing?.project_id ?? preset?.id ?? ""} className={box}><option value="">No registered project</option>{projects.filter((p) => me.role === "admin" || p.owner_id === me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
@@ -222,7 +222,7 @@ export default function Account() {
           {me.role === "admin" && <input aria-label="Search listings and users" placeholder="Search listings and users…" value={find} onChange={(e) => setFind(e.target.value)} className={`${box} w-full`} />}
           {me.role !== "buyer" && rows.filter(match).map((p) => (
             <div key={p.id} className="my-2 rounded-xl bg-white p-4">
-              <Link href={`/plots/${p.id}`} className="font-bold underline">Plot {p.plot_number}, {p.project_name}</Link> · {p.city} · {p.area_sqft} sq ft · ₹{p.price} · {p.type} · {p.status}
+              <Link href={`/plots/${p.id}`} className="font-bold underline">Plot {p.plot_number}{p.project_name ? `, ${p.project_name}` : ""}</Link> · {p.city} · {p.area_sqft} sq ft · ₹{p.price} · {p.type} · {p.status}
               <p className="text-sm">{p.description} WhatsApp: {p.contact_whatsapp}</p>
               {p.pending_changes && <p className="text-sm text-terracotta">Your edit is waiting for admin approval.</p>}
               {docs.filter((d) => d.property_id === p.id).map((d) => <button key={d.id} className="mr-3 underline" onClick={() => openDoc(d.path)}>{d.name}</button>)}
@@ -260,9 +260,9 @@ export default function Account() {
           </div>
           <div hidden={tab !== "activity"}>
           <h2 className="mt-8 font-display text-2xl">Saved plots</h2>
-          {saved.length ? saved.map((x) => <p key={x.properties?.id}><Link className="underline" href={`/plots/${x.properties?.id}`}>Plot {x.properties?.plot_number}, {x.properties?.project_name}</Link></p>) : <p>None yet.</p>}
+          {saved.length ? saved.map((x) => <p key={x.properties?.id}><Link className="underline" href={`/plots/${x.properties?.id}`}>Plot {x.properties?.plot_number}{x.properties?.project_name ? `, ${x.properties?.project_name}` : ""}</Link></p>) : <p>None yet.</p>}
           <h2 className="mt-6 font-display text-2xl">Enquiries</h2>
-          {leads.length ? leads.map((x) => <p key={x.id}>Plot {x.properties?.plot_number}, {x.properties?.project_name} · {new Date(x.created_at).toLocaleDateString("en-IN")}
+          {leads.length ? leads.map((x) => <p key={x.id}>Plot {x.properties?.plot_number}{x.properties?.project_name ? `, ${x.properties?.project_name}` : ""} · {new Date(x.created_at).toLocaleDateString("en-IN")}
             {x.phone ? <> · {x.name} · <a className="underline" href={`tel:+${x.phone.length === 10 ? "91" : ""}${x.phone}`}>{x.phone}</a></> : " · WhatsApp click"}</p>) : <p>None yet.</p>}
           </div>
         </>

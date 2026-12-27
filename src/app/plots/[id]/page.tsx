@@ -52,7 +52,7 @@ export default function PlotDetails() {
     const { data: p } = await supabase.from("properties").select("*").eq("id", id).maybeSingle();
     if (!p) return setMsg("Plot not found.");
     const [group, links, user] = await Promise.all([
-      supabase.from("properties").select("*, plot_boundaries(polygon)").eq("project_name", p.project_name).eq("city", p.city).eq("owner_id", p.owner_id),
+      supabase.from("properties").select("*, plot_boundaries(polygon)").eq("project_name", p.project_name).eq("city", p.city).eq("owner_id", p.owner_id).match(p.project_name ? {} : { id }),
       supabase.from("plot_neighbors").select("neighbor_id").eq("property_id", id),
       supabase.auth.getUser(),
     ]);
@@ -63,7 +63,7 @@ export default function PlotDetails() {
     }
     setImages((await supabase.from("property_images").select("path").eq("property_id", id)).data ?? []);
     setLister((await supabase.rpc("lister_info", { p_id: id })).data?.[0] ?? null);
-    setGrey((await supabase.rpc("pending_shapes", { p_id: id })).data ?? []);
+    setGrey(p.project_name ? (await supabase.rpc("pending_shapes", { p_id: id })).data ?? [] : []);
     setMsg("");
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -108,7 +108,7 @@ export default function PlotDetails() {
   return (
     <main className="container-edit py-10">
       <p className="text-sm uppercase tracking-[0.2em] text-terracotta">{plot.type} plot</p>
-      <h1 className="font-display text-4xl md:text-5xl">Plot {plot.plot_number}, {plot.project_name}</h1>
+      <h1 className="font-display text-4xl md:text-5xl">Plot {plot.plot_number}{plot.project_name ? `, ${plot.project_name}` : ""}</h1>
       <p className="mb-6 mt-1">{[plot.locality, plot.city].filter(Boolean).join(", ")}</p>
       {images.length > 0 && (
         <div>
@@ -130,7 +130,7 @@ export default function PlotDetails() {
           {lister && <p className="mb-4 border-b border-charcoal/10 pb-3">Listed by <b>{lister.full_name || "Name not given"}</b><span className="block text-sm capitalize text-charcoal/60">{lister.role}</span></p>}
           <p className="text-sm text-charcoal/60">Price</p>
           <p className="mb-4 font-display text-4xl text-olive">₹{Number(plot.price).toLocaleString("en-IN")}</p>
-      {plot.availability === "Available" && <a className="block text-center rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.\nProject: ${plot.project_name}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
+      {plot.availability === "Available" && <a className="block text-center rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.${plot.project_name ? `\nProject: ${plot.project_name}` : ""}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
       <button className="mt-3 w-full rounded-full border border-olive py-3 text-olive" onClick={async () => { const { error } = await supabase!.from("favourites").insert({ property_id: id }); setMsg(!error || error.code === "23505" ? "Saved to favourites." : "Log in to save plots."); }}>Save to favourites</button>
           <form onSubmit={callback} className="mt-5 grid gap-2 border-t border-charcoal/10 pt-4">
             <p className="font-display text-xl">Request a callback</p>
@@ -150,7 +150,7 @@ export default function PlotDetails() {
           {here && <p>About {distanceKm(+plot.latitude, +plot.longitude).toFixed(1)} km away in a straight line. <a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${plot.latitude},${plot.longitude}`}>Get directions</a></p>}
         </div>
       )}
-      {plot.availability === "Available" && <a className="inline-block rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.\nProject: ${plot.project_name}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
+      {plot.availability === "Available" && <a className="inline-block rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.${plot.project_name ? `\nProject: ${plot.project_name}` : ""}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
       <h2 className="mt-10 font-display text-2xl">Project layout</h2>
       <p className="text-sm">Illustrative layout, not to scale. Dark green: selected. Yellow: nearby. Green: available. Red: sold. Grey: not yet available.</p>
       {drawn.length || (admin && layout) ? (

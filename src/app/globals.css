@@ -81,3 +81,8 @@ body {
   }
 }
 @keyframes reveal { from { opacity: 0; transform: translateY(40px); } }
+html { scroll-behavior: smooth; }
+.progress { transform-origin: left; transform: scaleX(0); }
+@supports (animation-timeline: scroll()) { .progress { animation: grow linear; animation-timeline: scroll(); } }
+@keyframes grow { to { transform: scaleX(1); } }
+.zoom img { transition: transform 1s; } .zoom:hover img { transform: scale(1.07); }
