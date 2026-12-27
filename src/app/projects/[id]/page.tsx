@@ -10,6 +10,15 @@ export default function Project() {
   const [msg, setMsg] = useState("Loading…");
   const [lister, setLister] = useState<any>(null);
   const [only, setOnly] = useState("");
+  const [canAdd, setCanAdd] = useState(false);
+  useEffect(() => {
+    if (!supabase || !project) return;
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return;
+      const { data } = await supabase!.from("profiles").select("role").eq("id", user.id).single();
+      setCanAdd(data?.role === "admin" || (user.id === project.owner_id && (data?.role === "seller" || data?.role === "agent")));
+    });
+  }, [project]);
   useEffect(() => {
     if (!supabase) return setMsg("Supabase is not configured.");
     supabase.from("projects").select("*, properties(*)").eq("id", id).maybeSingle()
@@ -35,6 +44,8 @@ export default function Project() {
       <div className="container-edit py-10">
         {project.description && <p className="max-w-3xl whitespace-pre-line">{project.description}</p>}
         {project.layout_path && <a className="mt-5 inline-block rounded-full border border-olive px-5 py-2 text-olive" href={imageUrl(project.layout_path)} target="_blank" rel="noopener noreferrer">View uploaded layout map</a>}
+        {project.latitude != null && project.longitude != null && <iframe title="Project location on Google Maps" loading="lazy" className="mt-6 h-80 w-full rounded-3xl" src={`https://www.google.com/maps?q=${project.latitude},${project.longitude}&output=embed`} />}
+        {canAdd && <Link href={`/account?tab=plot&project=${project.id}`} className="mt-6 block w-fit rounded-full bg-olive px-6 py-3 text-ivory">+ Add plot to this project</Link>}
         <div className="my-8 grid grid-cols-3 gap-3">
           {[["", "All plots", plots.length], ["Available", "Available", count("Available")], ["Sold", "Sold", count("Sold")]].map(([value, label, n]) => (
             <button key={label} aria-pressed={only === value} onClick={() => setOnly(String(value))} className={`rounded-3xl p-5 transition hover:-translate-y-1 ${only === value ? "bg-olive text-ivory shadow-lg" : "bg-white"}`}><span className="block font-display text-3xl">{n}</span>{label}</button>

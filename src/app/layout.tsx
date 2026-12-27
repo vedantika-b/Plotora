@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Announcement } from "@/components/Settings";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Plotora | Discover Land. Build Your Future.", description: "Verified plots and land projects." };
@@ -16,7 +15,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/">Home</Link><Link href="/plots">Explore Plots</Link><Link href="/projects">Projects</Link><Link href="/about">About Us</Link><Link href="/contact">Contact</Link><Link href="/login">Login / Sign Up</Link>
           </nav>
         </header>
-        <Announcement />
         {children}
         <footer className="bg-charcoal py-8 text-center text-ivory">Plotora. Discover Land. Build Your Future.</footer>
       </body>

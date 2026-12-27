@@ -1,6 +1,5 @@
 "use client";
 import { FormEvent, useState } from "react";
-import { useSettings } from "@/components/Settings";
 
 const TOPICS = ["Buying a plot", "Listing a plot", "Something else"];
 const field = "w-full rounded-xl border border-charcoal/15 bg-white p-3 outline-none focus:border-olive focus:ring-4 focus:ring-olive/15";
@@ -9,7 +8,7 @@ export default function Contact() {
   const [topic, setTopic] = useState(TOPICS[0]);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
-  const number = useSettings()?.contact_whatsapp || process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
+  const number = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
   const text = `Hello Plotora, my name is ${name || "…"}. Topic: ${topic}. ${message}`;
   function send(e: FormEvent) {
     e.preventDefault();

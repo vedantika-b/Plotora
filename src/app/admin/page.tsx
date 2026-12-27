@@ -71,7 +71,9 @@ export default function Admin() {
     if (window.confirm(`Delete plot ${p.plot_number} permanently?`)) done((await supabase!.from("properties").delete().eq("id", p.id)).error);
   }
 
-  if (!allowed) return <main className="container-edit py-20">{msg} <Link href="/account" className="underline">Log in</Link></main>;
+  if (!allowed) return <main className="container-edit py-20">{msg} <Link href="/account?tab=plot" className="rounded-full bg-olive px-5 py-2 text-ivory">Add plot</Link>
+        <Link href="/account?tab=project" className="rounded-full bg-olive px-5 py-2 text-ivory">Add project</Link>
+        <Link href="/account" className="underline">Log in</Link></main>;
   const shown = rows.filter((p) => `${p.plot_number} ${p.project_name} ${p.city} ${p.type} ${p.status}`.toLowerCase().includes(find.toLowerCase()));
   const head = ["Name", "Category", "Price", "Availability", "Approval", "Public?", "Actions"];
 

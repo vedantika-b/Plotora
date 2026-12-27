@@ -1,11 +1,11 @@
 "use client";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { SettingsForm } from "@/components/Settings";
+import LocationPicker from "@/components/LocationPicker";
 import { supabase } from "@/lib/supabase";
 
 const box = "rounded-xl border p-3", btn = "rounded-full bg-olive px-5 py-2 text-ivory";
-const FIELDS = [["plot_number", "Plot number"], ["project_name", "Project name"], ["city", "City"], ["locality", "Locality"], ["area_sqft", "Area (sq ft)"], ["price", "Price (₹)"], ["facing", "Facing"], ["contact_whatsapp", "WhatsApp with country code, digits only"], ["description", "Description"], ["dimensions", "Dimensions, e.g. 30 x 40 ft"], ["amenities", "Amenities, comma separated"], ["latitude", "Latitude (optional)"], ["longitude", "Longitude (optional)"]];
+const FIELDS = [["plot_number", "Plot number"], ["project_name", "Project name"], ["city", "City"], ["locality", "Locality"], ["area_sqft", "Area (sq ft)"], ["price", "Price (₹)"], ["facing", "Facing"], ["contact_whatsapp", "WhatsApp with country code, digits only"], ["description", "Description"], ["dimensions", "Dimensions, e.g. 30 x 40 ft"], ["amenities", "Amenities, comma separated"]];
 
 export default function Account() {
   const [me, setMe] = useState<any>(null);
@@ -16,6 +16,18 @@ export default function Account() {
   const [editing, setEditing] = useState<any>(null);
   const [docs, setDocs] = useState<any[]>([]);
   const [find, setFind] = useState("");
+  const [wanted, setWanted] = useState("");
+  useEffect(() => { setWanted(new URLSearchParams(window.location.search).get("project") ?? ""); }, []);
+  const lock = useRef(false);
+  const [saving, setSaving] = useState(false);
+  async function once(e: FormEvent<HTMLFormElement>, run: (e: FormEvent<HTMLFormElement>) => Promise<unknown>) {
+    e.preventDefault();
+    if (lock.current) return;
+    lock.current = true;
+    setSaving(true);
+    setMsg("Saving…");
+    try { await run(e); } finally { lock.current = false; setSaving(false); }
+  }
   const [picked, setTab] = useState("");
   const [editProject, setEditProject] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
@@ -44,6 +56,7 @@ export default function Account() {
     if (res.error) setMsg(res.error.message);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setTab(new URLSearchParams(window.location.search).get("tab") ?? ""); }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,11 +66,17 @@ export default function Account() {
     data.delete("images"); data.delete("documents");
     const values: Record<string, any> = Object.fromEntries(data);
     values.project_id = values.project_id || null;
+    const chosen = projects.find((p) => p.id === values.project_id);
+    if (chosen) {
+      values.project_name = chosen.name;
+      values.city = chosen.city;
+      if (me.role === "admin" && !editing) values.owner_id = chosen.owner_id;
+    }
     values.latitude = values.latitude || null;
     values.longitude = values.longitude || null;
     const table = supabase!.from("properties");
     const { data: plot, error } = await (editing ? table.update(values).eq("id", editing.id) : table.insert(values)).select("id").single();
-    if (error) return setMsg(error.message);
+    if (error) return setMsg(error.code === "23505" ? "This plot is already added." : error.message);
     let failed = 0;
     for (const file of files) {
       const path = `${me.id}/${plot.id}/${crypto.randomUUID()}`;
@@ -69,7 +88,11 @@ export default function Account() {
       const up = await supabase!.storage.from("documents").upload(path, file);
       if (up.error || (await supabase!.from("documents").insert({ property_id: plot.id, path, name: file.name })).error) failed++;
     }
-    setMsg(failed ? `Submitted, but ${failed} file(s) failed to upload.` : "Submitted for approval.");
+    if (me.role === "admin" && !editing) {
+      const approved = await supabase!.rpc("review_listing", { p_kind: "property", p_id: plot.id, p_decision: "approved" });
+      if (approved.error) return setMsg(approved.error.message);
+    }
+    setMsg(failed ? `Submitted, but ${failed} file(s) failed to upload.` :  me.role === "admin" ? "Plot published." : "Submitted for approval.");
     form.reset(); setEditing(null); load();
   }
   async function addProject(e: FormEvent<HTMLFormElement>) {
@@ -86,9 +109,15 @@ export default function Account() {
       if (up.error) return setMsg(up.error.message);
       values[column] = path;
     }
+    values.latitude = values.latitude || null;
+    values.longitude = values.longitude || null;
     const table = supabase!.from("projects");
-    const { error } = await (editProject ? table.update(values).eq("id", editProject.id) : table.insert(values));
-    setMsg(error ? error.message : "Project submitted for approval.");
+    const { data: project, error } = await (editProject ? table.update(values).eq("id", editProject.id) : table.insert(values)).select("id").single();
+    if (!error && me.role === "admin" && !editProject) {
+      const approved = await supabase!.rpc("review_listing", { p_kind: "project", p_id: project!.id, p_decision: "approved" });
+      if (approved.error) return setMsg(approved.error.message);
+    }
+    setMsg(error ? (error.code === "23505" ? "This project is already added." : error.message) : me.role === "admin" ? "Project published." : "Project submitted for approval.");
     if (!error) { form.reset(); setEditProject(null); load(); }
   }
   async function review(id: string, decision: string, kind = "property") {
@@ -123,10 +152,12 @@ export default function Account() {
   }
   const match = (x: any) => JSON.stringify(x).toLowerCase().includes(find.toLowerCase());
 
-  const tabs: [string, string][] = me?.role === "admin" ? [["overview", "Overview"], ["listings", "Listings"], ["users", "Users"], ["activity", "Enquiries"], ["settings", "Settings"]]
+  const tabs: [string, string][] = me?.role === "admin" ? [["overview", "Overview"], ["listings", "Listings"], ["plot", "Add plot"], ["project", "Add project"], ["users", "Users"], ["activity", "Enquiries"]]
     : me?.role === "buyer" ? [["activity", "My activity"]]
     : [["listings", "My listings"], ["plot", "Add plot"], ["project", "Add project"], ["activity", "Activity"]];
   const tab = tabs.some(([id]) => id === picked) ? picked : tabs[0][0];
+
+  const preset = projects.find((p) => p.id === wanted);
 
   return (
     <main className="container-edit py-10">
@@ -156,23 +187,24 @@ export default function Account() {
           {me.role === "buyer" && <p className="mt-4">Browse approved plots on Explore Plots.</p>}
           </div>
           <div hidden={tab !== "plot"}>
-          {(me.role === "seller" || me.role === "agent") && (
-            <form key={editing?.id ?? "new"} onSubmit={submit} className="my-6 grid gap-3 md:grid-cols-2">
+          {me.role !== "buyer" && (
+            <form key={editing?.id ?? preset?.id ?? "new"} onSubmit={(e) => once(e, submit)} className="my-6 grid gap-3 md:grid-cols-2">
               <h2 className="font-display text-2xl md:col-span-2">{editing ? `Edit plot ${editing.plot_number}` : "New plot"}</h2>
               {editing && <p className="md:col-span-2">{editing.status === "approved" ? "The current listing stays live until admin approves your changes. New photos cannot be added to an approved plot. Availability changes apply at once." : "Saving sends this plot for approval."} <button type="button" className="underline" onClick={() => setEditing(null)}>Cancel</button></p>}
-              {FIELDS.map(([n, label]) => <input key={n} name={n} defaultValue={editing?.[n] ?? ""} placeholder={label} required={!["locality", "facing", "description", "dimensions", "amenities", "latitude", "longitude"].includes(n)} type={n === "price" || n === "area_sqft" ? "number" : "text"} className={box} />)}
+              {FIELDS.map(([n, label]) => <input key={n} name={n} defaultValue={editing?.[n] ?? (n === "project_name" ? preset?.name : n === "city" ? preset?.city : "") ?? ""} placeholder={label} required={!["locality", "facing", "description", "dimensions", "amenities", "latitude", "longitude"].includes(n)} type={n === "price" || n === "area_sqft" ? "number" : "text"} className={box} />)}
               <select name="type" defaultValue={editing?.type} className={box}><option>Residential</option><option>Commercial</option></select>
               <select name="availability" defaultValue={editing?.availability} className={box}><option>Available</option><option>Sold</option></select>
-              <select name="project_id" defaultValue={editing?.project_id ?? ""} className={box}><option value="">No registered project</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              <select name="project_id" defaultValue={editing?.project_id ?? preset?.id ?? ""} className={box}><option value="">No registered project</option>{projects.filter((p) => me.role === "admin" || p.owner_id === me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
               <label>Photos (JPG, PNG or WebP, 5 MB each) <input name="images" type="file" multiple accept="image/jpeg,image/png,image/webp" /></label>
               <label>Supporting documents (PDF, JPG or PNG; only you and admin can see them) <input name="documents" type="file" multiple accept="application/pdf,image/jpeg,image/png" /></label>
-              <button className={btn}>{editing ? "Resubmit plot" : "Submit plot"}</button>
+              <LocationPicker lat={editing?.latitude} lng={editing?.longitude} />
+              <button disabled={saving} className={`${btn} disabled:opacity-50`}>{saving ? "Saving…" : editing ? "Resubmit plot" : "Submit plot"}</button>
             </form>
           )}
           </div>
           <div hidden={tab !== "project"}>
-          {(me.role === "seller" || me.role === "agent") && (
-            <form id="project-form" key={editProject?.id ?? "new-project"} onSubmit={addProject} className="my-6 grid gap-3 md:grid-cols-2">
+          {me.role !== "buyer" && (
+            <form id="project-form" key={editProject?.id ?? "new-project"} onSubmit={(e) => once(e, addProject)} className="my-6 grid gap-3 md:grid-cols-2">
               <h2 className="font-display text-2xl md:col-span-2">{editProject ? `Edit project ${editProject.name}` : "New project"}</h2>
               {editProject && <p className="md:col-span-2">{editProject.status === "approved" ? "The current project stays live until admin approves your changes." : "Saving sends this project for approval."} Choose a file only to replace the current one. <button type="button" className="underline" onClick={() => setEditProject(null)}>Cancel</button></p>}
               <input name="name" defaultValue={editProject?.name ?? ""} required placeholder="Project name" className={box} />
@@ -181,7 +213,8 @@ export default function Account() {
               <select name="type" defaultValue={editProject?.type} className={box}><option>Residential</option><option>Commercial</option><option>Land</option></select>
               <label>Project photo <input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
               <label>Layout map (image or PDF) <input name="layout" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></label>
-              <button className={btn}>{editProject ? "Resubmit project" : "Submit project"}</button>
+              <LocationPicker lat={editProject?.latitude} lng={editProject?.longitude} />
+              <button disabled={saving} className={`${btn} disabled:opacity-50`}>{saving ? "Saving…" : editProject ? "Resubmit project" : "Submit project"}</button>
             </form>
           )}
           </div>
@@ -213,7 +246,6 @@ export default function Account() {
             </div>
           ))}
           </div>
-          <div hidden={tab !== "settings"}>{tab === "settings" && <SettingsForm />}</div>
           <div hidden={tab !== "users"}>
           {me.role === "admin" && (
             <section>
