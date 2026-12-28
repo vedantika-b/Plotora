@@ -8,7 +8,7 @@ export default function Contact() {
   const [topic, setTopic] = useState(TOPICS[0]);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
-  const number = process.env.NEXT_PUBLIC_CONTACT_WHATSAPP;
+  const number = "919876543210";
   const text = `Hello Plotora, my name is ${name || "…"}. Topic: ${topic}. ${message}`;
   function send(e: FormEvent) {
     e.preventDefault();
