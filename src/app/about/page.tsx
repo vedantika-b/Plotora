@@ -7,7 +7,7 @@ export default function About() {
     <main>
       <section className="bg-olive py-14 text-ivory">
         <div className="container-edit rise">
-          <h1 className="font-display text-4xl md:text-5xl">About Plotora</h1>
+          <h1 className="font-display text-4xl md:text-5xl">About Jasvi Properties</h1>
           <p className="mt-3 max-w-2xl text-ivory/80">A marketplace for plots and land projects, connecting buyers with sellers and real estate agents.</p>
         </div>
       </section>

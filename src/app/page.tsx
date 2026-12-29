@@ -25,7 +25,7 @@ export default function Home() {
   return (
     <main>
       <section className="relative flex min-h-[100svh] items-end pb-20 pt-32 overflow-hidden bg-olive text-ivory">
-        <video className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden" src="/hero.mp4" poster="/hero.jpg" autoPlay muted loop playsInline />
+        <video className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden" src="/site-video.mp4" poster="/hero.jpg" autoPlay muted loop playsInline />
         <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/50 to-charcoal/20" />
         <Layout3D />
         <div className="container-edit rise relative">
@@ -47,11 +47,11 @@ export default function Home() {
             <div key={t} className="mt-4 border-l-2 border-terracotta pl-5 transition-all hover:pl-8"><h3 className="font-display text-xl">{t}</h3><p className="text-charcoal/70">{d}</p></div>
           ))}
         </div>
-        <figure className="zoom overflow-hidden rounded-3xl shadow-xl"><img src="/vision.jpg" alt="Illustration of a plotted neighbourhood" loading="lazy" className="w-full" /><figcaption className="bg-white px-4 py-2 text-xs">Illustration</figcaption></figure>
+        <figure className="zoom overflow-hidden rounded-3xl shadow-xl"><video src="/site-video.mp4" poster="/vision.jpg" autoPlay muted loop playsInline preload="none" aria-label="Illustration of a plotted neighbourhood" className="w-full" /><figcaption className="bg-white px-4 py-2 text-xs">Illustration</figcaption></figure>
       </section>
 
       <section className="relative flex min-h-[70svh] items-center justify-center overflow-hidden text-center text-ivory">
-        <video className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden" src="/drive.mp4" poster="/drive.jpg" autoPlay muted loop playsInline preload="none" />
+        <video className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden" src="/site-video.mp4" poster="/drive.jpg" autoPlay muted loop playsInline preload="none" />
         <div className="absolute inset-0 bg-charcoal/45" />
         <div className="relative px-5"><h2 className="font-display text-4xl md:text-5xl">Picture your future address.</h2><p className="mt-3">Animated illustration of a plotted layout.</p><Link href="/plots" className="mt-6 inline-block rounded-full bg-terracotta px-7 py-3 text-charcoal">Explore Properties</Link></div>
       </section>
@@ -92,8 +92,8 @@ export default function Home() {
       <section className="container-edit py-20">
         <h2 className="mb-8 text-center font-display text-4xl">From layout to life</h2>
         <div className="grid gap-5 md:grid-cols-2">
-          {[["/junction.jpg", "Planned roads and plots"], ["/dusk.jpg", "Room to build your way"]].map(([src, t]) => (
-            <figure key={src} className="zoom relative overflow-hidden rounded-3xl"><img src={src} alt={`Illustration: ${t}`} loading="lazy" className="aspect-[16/10] w-full object-cover" /><figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal p-5 font-display text-2xl text-ivory">{t}<span className="block text-xs">Illustration</span></figcaption></figure>
+          {[["/junction.jpg", "Planned roads and plots"], ["/dusk.jpg", "Room to build your way"]].map(([poster, t]) => (
+            <figure key={poster} className="zoom relative overflow-hidden rounded-3xl"><video src="/site-video.mp4" poster={poster} autoPlay muted loop playsInline preload="none" aria-label={`Illustration: ${t}`} className="aspect-[16/10] w-full object-cover" /><figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal p-5 font-display text-2xl text-ivory">{t}<span className="block text-xs">Illustration</span></figcaption></figure>
           ))}
         </div>
       </section>

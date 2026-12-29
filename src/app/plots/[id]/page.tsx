@@ -133,7 +133,7 @@ export default function PlotDetails() {
             <p className="font-display text-xl">Request a callback</p>
             <input name="name" required maxLength={80} aria-label="Your name" placeholder="Your name" className="rounded-xl border p-3" />
             <input name="phone" required inputMode="numeric" pattern="[0-9]{10,15}" title="10 to 15 digits" aria-label="Your phone number" placeholder="Phone number, digits only" className="rounded-xl border p-3" />
-            <p className="text-xs text-charcoal/60">Your name and number will be shared with the lister and Plotora admin.</p>
+            <p className="text-xs text-charcoal/60">Your name and number will be shared with the lister and Jasvi Properties admin.</p>
             <button className="rounded-full bg-olive py-3 text-ivory">Send request</button>
             <p role="status" className="text-sm">{msg}</p>
           </form>

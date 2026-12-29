@@ -4,7 +4,7 @@ import Header from "@/components/Header";
 import Depth from "@/components/Depth";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Plotora | Discover Land. Build Your Future.", description: "Verified plots and land projects." };
+export const metadata: Metadata = { title: "Jasvi Properties | Discover Land. Build Your Future.", description: "Verified plots and land projects." };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +14,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <Depth />
         {children}
-        <footer className="bg-charcoal py-8 text-center text-ivory">Plotora. Discover Land. Build Your Future.</footer>
+        <footer className="bg-charcoal px-5 py-8 text-center text-ivory">
+          <p className="font-display text-xl">Jasvi Properties</p>
+          <p className="mt-2 text-sm">Birma Bridge, near Arora Lodge &amp; Restaurant, Udhampur, Jammu and Kashmir 182101</p>
+          <p className="mt-1 text-sm"><a className="underline" href="tel:+919622188001">+91 96221 88001</a></p>
+        </footer>
       </body>
     </html>
   );

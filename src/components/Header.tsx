@@ -19,7 +19,7 @@ export default function Header() {
     <header className={`top-0 z-20 w-full text-ivory transition duration-300 ${path === "/" ? "fixed" : "sticky"} ${clear ? "bg-transparent" : "bg-olive/95 shadow-lg backdrop-blur"}`}>
       <div aria-hidden className="progress h-0.5 bg-terracotta" />
       <nav className="container-edit flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
-        <Link href="/" className="mr-auto font-display text-2xl tracking-[0.2em]">PLOT<span className="text-terracotta">ORA</span></Link>
+        <Link href="/" className="mr-auto font-display text-xl tracking-[0.12em]">JASVI <span className="text-terracotta">PROPERTIES</span></Link>
         {LINKS.map(([href, label]) => <Link key={href} href={href} className={`border-b-2 text-sm transition hover:text-terracotta ${path === href ? "border-terracotta" : "border-transparent"}`}>{label}</Link>)}
       </nav>
     </header>

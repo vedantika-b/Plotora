@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 const ROLES = [
   { id: "seller", label: "Seller", Icon: Store, title: "Sell your plot with confidence", text: "Submit plots and follow their approval." },
   { id: "agent", label: "Agent", Icon: Briefcase, title: "All your listings in one place", text: "Manage plots and projects together." },
-  { id: "admin", label: "Admin", Icon: ShieldCheck, title: "Keep Plotora trustworthy", text: "Review and approve every listing." },
+  { id: "admin", label: "Admin", Icon: ShieldCheck, title: "Keep Jasvi Properties trustworthy", text: "Review and approve every listing." },
 ];
 const field = "w-full rounded-xl border border-charcoal/15 bg-white p-3 outline-none transition focus:border-olive focus:ring-4 focus:ring-olive/15";
 

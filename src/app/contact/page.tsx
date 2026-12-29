@@ -8,8 +8,8 @@ export default function Contact() {
   const [topic, setTopic] = useState(TOPICS[0]);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
-  const number = "919876543210";
-  const text = `Hello Plotora, my name is ${name || "…"}. Topic: ${topic}. ${message}`;
+  const number = "919622188001";
+  const text = `Hello Jasvi Properties, my name is ${name || "…"}. Topic: ${topic}. ${message}`;
   function send(e: FormEvent) {
     e.preventDefault();
     window.open(`https://wa.me/${number}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
@@ -20,6 +20,11 @@ export default function Contact() {
         <div className="bg-olive p-8 text-ivory">
           <h1 className="font-display text-4xl">Contact us</h1>
           <p className="mt-3 text-ivory/80">Questions about a plot or a listing? Write to us on WhatsApp.</p>
+          <address className="mt-6 not-italic">
+            <p><a className="underline" href="tel:+919622188001">+91 96221 88001</a></p>
+            <p className="mt-2">Jasvi Properties, Birma Bridge, near Arora Lodge &amp; Restaurant, Udhampur, Jammu and Kashmir 182101</p>
+            <a className="mt-2 inline-block text-terracotta underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Arora Lodge & Restaurant, Birma Bridge, Udhampur 182101")}`}>Find us on Google Maps</a>
+          </address>
           <p className="mb-2 mt-8 text-sm text-ivory/60">Message preview</p>
           <p className="ml-auto max-w-sm break-words rounded-2xl rounded-br-none bg-ivory p-4 text-charcoal">{text}</p>
         </div>

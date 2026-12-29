@@ -85,7 +85,7 @@ html { scroll-behavior: smooth; }
 .progress { transform-origin: left; transform: scaleX(0); }
 @supports (animation-timeline: scroll()) { .progress { animation: grow linear; animation-timeline: scroll(); } }
 @keyframes grow { to { transform: scaleX(1); } }
-.zoom img { transition: transform 1s; } .zoom:hover img { transform: scale(1.07); }
+.zoom img, .zoom video { transition: transform 1s; } .zoom:hover img, .zoom:hover video { transform: scale(1.07); }
 /* depth */
 .lift, figure, article, .tilt3d { transition: transform .2s ease-out, box-shadow .3s; transform-style: preserve-3d; }
 article:hover, figure:hover, .tilt3d:hover { box-shadow: 0 30px 50px -25px #0008; }
