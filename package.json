@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@supabase/supabase-js": "2.110.0",
     "leaflet": "1.9.4",
     "lucide-react": "0.468.0",
