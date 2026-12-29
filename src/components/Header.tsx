@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const LINKS = [["/", "Home"], ["/plots", "Explore Plots"], ["/projects", "Projects"], ["/about", "About Us"], ["/contact", "Contact"], ["/login", "Login / Sign Up"]];
+const LINKS = [["/", "Home"], ["/plots", "Explore Plots"], ["/projects", "Projects"], ["/map", "Plot Map"], ["/about", "About Us"], ["/contact", "Contact"], ["/login", "Login / Sign Up"]];
 
 export default function Header() {
   const path = usePathname();

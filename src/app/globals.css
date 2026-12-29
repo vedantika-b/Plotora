@@ -86,3 +86,12 @@ html { scroll-behavior: smooth; }
 @supports (animation-timeline: scroll()) { .progress { animation: grow linear; animation-timeline: scroll(); } }
 @keyframes grow { to { transform: scaleX(1); } }
 .zoom img { transition: transform 1s; } .zoom:hover img { transform: scale(1.07); }
+/* depth */
+.lift, figure, article, .tilt3d { transition: transform .2s ease-out, box-shadow .3s; transform-style: preserve-3d; }
+article:hover, figure:hover, .tilt3d:hover { box-shadow: 0 30px 50px -25px #0008; }
+.fade { animation: turn .6s ease backwards; transform-origin: top center; }
+@keyframes turn { from { opacity: 0; transform: perspective(1400px) rotateX(-9deg) translateY(24px); } }
+@keyframes reveal { from { opacity: 0; transform: perspective(1000px) rotateX(18deg) translateY(60px); } }
+main button.rounded-full, main a.rounded-full { box-shadow: 0 5px 0 rgba(0,0,0,.22); transition: transform .15s, box-shadow .15s, background-color .2s; }
+main button.rounded-full:active, main a.rounded-full:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } }

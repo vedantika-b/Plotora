@@ -1,11 +1,10 @@
 "use client";
 import { FormEvent, MouseEvent, useState } from "react";
 import Link from "next/link";
-import { Briefcase, Eye, EyeOff, Home, ShieldCheck, Store } from "lucide-react";
+import { Briefcase, Eye, EyeOff, ShieldCheck, Store } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 const ROLES = [
-  { id: "buyer", label: "Buyer", Icon: Home, title: "Find your piece of land", text: "Save plots and track your enquiries." },
   { id: "seller", label: "Seller", Icon: Store, title: "Sell your plot with confidence", text: "Submit plots and follow their approval." },
   { id: "agent", label: "Agent", Icon: Briefcase, title: "All your listings in one place", text: "Manage plots and projects together." },
   { id: "admin", label: "Admin", Icon: ShieldCheck, title: "Keep Plotora trustworthy", text: "Review and approve every listing." },
@@ -13,7 +12,7 @@ const ROLES = [
 const field = "w-full rounded-xl border border-charcoal/15 bg-white p-3 outline-none transition focus:border-olive focus:ring-4 focus:ring-olive/15";
 
 export default function Login() {
-  const [role, setRole] = useState("buyer");
+  const [role, setRole] = useState("seller");
   const [signup, setSignup] = useState(false);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,7 +63,7 @@ export default function Login() {
             <p className="mt-2 text-ivory/80">{active.text}</p>
           </div>
           <div className="scene flex justify-center py-12">
-            <div className="tilt grid grid-cols-4 gap-2" style={{ transform: `rotateX(${tilt.x}deg) rotateZ(${tilt.z}deg)` }}>
+            <div className="tilt grid grid-cols-3 gap-2" style={{ transform: `rotateX(${tilt.x}deg) rotateZ(${tilt.z}deg)` }}>
               {Array.from({ length: 16 }, (_, i) => (
                 <button type="button" key={i} aria-label={`Sample plot ${i + 1}`} aria-pressed={picked === i} onClick={() => setPicked(i)} className={`h-12 w-12 rounded-md border border-ivory/60 text-xs transition sm:h-14 sm:w-14 ${picked === i ? "-translate-x-2 -translate-y-2 bg-terracotta text-charcoal shadow-[8px_8px_0_rgba(0,0,0,0.3)]" : "bg-ivory/10 hover:bg-ivory/30"}`}>{i + 1}</button>
               ))}

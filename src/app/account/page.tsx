@@ -31,7 +31,6 @@ export default function Account() {
   const [picked, setTab] = useState("");
   const [editProject, setEditProject] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
-  const [saved, setSaved] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
 
   const load = useCallback(async () => {
@@ -51,7 +50,6 @@ export default function Account() {
     let pq = supabase.from("projects").select("*");
     if (profile.role !== "admin") pq = pq.eq("owner_id", user.id);
     setProjects((await pq).data ?? []);
-    setSaved((await supabase.from("favourites").select("properties(id,plot_number,project_name)")).data ?? []);
     setLeads((await supabase.from("enquiries").select("id,created_at,name,phone,properties(id,plot_number,project_name)").order("created_at", { ascending: false })).data ?? []);
     if (res.error) setMsg(res.error.message);
   }, []);
@@ -153,7 +151,7 @@ export default function Account() {
   const match = (x: any) => JSON.stringify(x).toLowerCase().includes(find.toLowerCase());
 
   const tabs: [string, string][] = me?.role === "admin" ? [["overview", "Overview"], ["listings", "Listings"], ["plot", "Add plot"], ["project", "Add project"], ["users", "Users"], ["activity", "Enquiries"]]
-    : me?.role === "buyer" ? [["activity", "My activity"]]
+    : me?.role === "buyer" ? [["closed", "Account"]]
     : [["listings", "My listings"], ["plot", "Add plot"], ["project", "Add project"], ["activity", "Activity"]];
   const tab = tabs.some(([id]) => id === picked) ? picked : tabs[0][0];
 
@@ -177,14 +175,14 @@ export default function Account() {
           <div hidden={tab !== "overview"}>
           {me.role === "admin" && (
             <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-              {([["Buyers", users.filter((u) => u.role === "buyer").length], ["Sellers", users.filter((u) => u.role === "seller").length], ["Agents", users.filter((u) => u.role === "agent").length], ["Plots", rows.length], ["Projects", projects.length],
+              {([["Sellers", users.filter((u) => u.role === "seller").length], ["Agents", users.filter((u) => u.role === "agent").length], ["Plots", rows.length], ["Projects", projects.length],
                 ...["pending", "approved", "rejected"].map((s) => [`${s} listings`, [...rows, ...projects].filter((x) => x.status === s).length])] as [string, number][]).map(([label, n]) => (
                 <div key={label} className="rounded-2xl bg-white p-4"><p className="text-3xl text-olive">{n}</p><p className="capitalize">{label}</p></div>
               ))}
             </div>
           )}
           {me.role === "admin" && <Link href="/admin" className="my-3 block w-fit rounded-full bg-olive px-5 py-2 text-ivory">Open admin table</Link>}
-          {me.role === "buyer" && <p className="mt-4">Browse approved plots on Explore Plots.</p>}
+          {me.role === "buyer" && <p className="mt-4">Buyer accounts are no longer used. You can browse plots without logging in, or ask the admin to make you a seller or agent.</p>}
           </div>
           <div hidden={tab !== "plot"}>
           {me.role !== "buyer" && (
@@ -252,16 +250,14 @@ export default function Account() {
               <input aria-label="Search users" placeholder="Search users…" value={find} onChange={(e) => setFind(e.target.value)} className={`${box} w-full`} />
               {users.filter(match).map((u) => (
                 <p key={u.id} className="my-2">{u.full_name || "No name"} · {u.role === "admin" ? "admin" : (
-                  <select aria-label={`Role of ${u.full_name}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} className="rounded border p-1"><option>buyer</option><option>seller</option><option>agent</option></select>
+                  <select aria-label={`Role of ${u.full_name}`} value={u.role} onChange={(e) => setRole(u.id, e.target.value)} className="rounded border p-1">{u.role === "buyer" && <option disabled>buyer</option>}<option>seller</option><option>agent</option></select>
                 )}</p>
               ))}
             </section>
           )}
           </div>
           <div hidden={tab !== "activity"}>
-          <h2 className="mt-8 font-display text-2xl">Saved plots</h2>
-          {saved.length ? saved.map((x) => <p key={x.properties?.id}><Link className="underline" href={`/plots/${x.properties?.id}`}>Plot {x.properties?.plot_number}{x.properties?.project_name ? `, ${x.properties?.project_name}` : ""}</Link></p>) : <p>None yet.</p>}
-          <h2 className="mt-6 font-display text-2xl">Enquiries</h2>
+<h2 className="mt-6 font-display text-2xl">Enquiries</h2>
           {leads.length ? leads.map((x) => <p key={x.id}>Plot {x.properties?.plot_number}{x.properties?.project_name ? `, ${x.properties?.project_name}` : ""} · {new Date(x.created_at).toLocaleDateString("en-IN")}
             {x.phone ? <> · {x.name} · <a className="underline" href={`tel:+${x.phone.length === 10 ? "91" : ""}${x.phone}`}>{x.phone}</a></> : " · WhatsApp click"}</p>) : <p>None yet.</p>}
           </div>

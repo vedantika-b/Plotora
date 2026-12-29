@@ -94,8 +94,6 @@ export default function PlotDetails() {
   async function callback(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const { data: { user } } = await supabase!.auth.getUser();
-    if (!user) return setMsg("Please log in to request a callback.");
     const { error } = await supabase!.from("enquiries").insert({ property_id: id, ...Object.fromEntries(new FormData(form)) });
     setMsg(error ? error.message : "Request sent.");
     if (!error) form.reset();
@@ -130,8 +128,7 @@ export default function PlotDetails() {
           {lister && <p className="mb-4 border-b border-charcoal/10 pb-3">Listed by <b>{lister.full_name || "Name not given"}</b><span className="block text-sm capitalize text-charcoal/60">{lister.role}</span></p>}
           <p className="text-sm text-charcoal/60">Price</p>
           <p className="mb-4 font-display text-4xl text-olive">₹{Number(plot.price).toLocaleString("en-IN")}</p>
-      {plot.availability === "Available" && <a className="block text-center rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.${plot.project_name ? `\nProject: ${plot.project_name}` : ""}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
-      <button className="mt-3 w-full rounded-full border border-olive py-3 text-olive" onClick={async () => { const { error } = await supabase!.from("favourites").insert({ property_id: id }); setMsg(!error || error.code === "23505" ? "Saved to favourites." : "Log in to save plots."); }}>Save to favourites</button>
+      {plot.availability === "Available" && <a className="block text-center rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.${plot.project_name ? `\nProject: ${plot.project_name}` : ""}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
           <form onSubmit={callback} className="mt-5 grid gap-2 border-t border-charcoal/10 pt-4">
             <p className="font-display text-xl">Request a callback</p>
             <input name="name" required maxLength={80} aria-label="Your name" placeholder="Your name" className="rounded-xl border p-3" />
@@ -150,7 +147,6 @@ export default function PlotDetails() {
           {here && <p>About {distanceKm(+plot.latitude, +plot.longitude).toFixed(1)} km away in a straight line. <a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${plot.latitude},${plot.longitude}`}>Get directions</a></p>}
         </div>
       )}
-      {plot.availability === "Available" && <a className="inline-block rounded-full bg-olive px-6 py-3 text-ivory" target="_blank" rel="noopener noreferrer" onClick={() => { supabase!.from("enquiries").insert({ property_id: id }).then(() => {}); }} href={`https://wa.me/${plot.contact_whatsapp}?text=${encodeURIComponent(`Hello, I am interested in Plot Number ${plot.plot_number}.${plot.project_name ? `\nProject: ${plot.project_name}` : ""}\nLocation: ${plot.city}\nPlease share more details.`)}`}>Enquire on WhatsApp</a>}
       <h2 className="mt-10 font-display text-2xl">Project layout</h2>
       <p className="text-sm">Illustrative layout, not to scale. Dark green: selected. Yellow: nearby. Green: available. Red: sold. Grey: not yet available.</p>
       {drawn.length || (admin && layout) ? (
