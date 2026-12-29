@@ -46,7 +46,7 @@ export default function PlotMap() {
       map.current = m;
       setReady(true);
     });
-    return () => { gone = true; watcher?.disconnect(); map.current?.remove(); map.current = null; };
+    return () => { gone = true; watcher?.disconnect(); if (map.current) (map.current as any)._animatingZoom = false; map.current?.stop().remove(); map.current = null; };
   }, []);
 
   const located = useMemo(() => rows.filter((p) => p.latitude != null && p.longitude != null), [rows]);
@@ -82,7 +82,7 @@ export default function PlotMap() {
         .on("click", () => { setSpot(plots.map((x) => x.id)); setIndex(0); })
         .addTo(layer.current!);
     });
-    if (shown.length) m.fitBounds(L.latLngBounds(shown.map((p) => [+p.latitude, +p.longitude])), { padding: [80, 80], maxZoom: 15 });
+    if (shown.length) m.fitBounds(L.latLngBounds(shown.map((p) => [+p.latitude, +p.longitude])), { padding: [80, 80], maxZoom: 15, animate: false });
   }, [ready, shown]);
 
   const plot = rows.find((p) => p.id === spot[index]);

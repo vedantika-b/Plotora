@@ -29,7 +29,7 @@ export default function LocationPicker({ lat, lng }: { lat?: number | null; lng?
     const form = box.current!.closest("form");
     const clear = () => setValue({ lat: "", lng: "" });
     form?.addEventListener("reset", clear);
-    return () => { gone = true; watcher?.disconnect(); map.current?.remove(); map.current = null; form?.removeEventListener("reset", clear); };
+    return () => { gone = true; watcher?.disconnect(); if (map.current) (map.current as any)._animatingZoom = false; map.current?.stop().remove(); map.current = null; form?.removeEventListener("reset", clear); };
   }, []);
 
   useEffect(() => {
