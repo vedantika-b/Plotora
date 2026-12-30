@@ -23,16 +23,19 @@ export default function Reset() {
   }
 
   return (
-    <main className="container-edit max-w-md py-16">
-      <h1 className="mb-5 font-display text-3xl">{signedIn ? "Set a new password" : "Reset your password"}</h1>
+    <main className="container-edit py-16">
+      <div className="mx-auto max-w-md rounded-3xl border border-warmBorder bg-white p-6 shadow-xl sm:p-9">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-olive">Secure account access</p>
+      <h1 className="type-page-title mb-5 font-display">{signedIn ? "Set a new password" : "Reset your password"}</h1>
       <form key={signedIn ? "new" : "request"} onSubmit={submit} className="grid gap-3">
         {signedIn
-          ? <input name="password" type="password" minLength={8} required placeholder="New password" className="rounded-xl border p-3" />
-          : <input name="email" type="email" required placeholder="Email" className="rounded-xl border p-3" />}
-        <button className="rounded-full bg-olive py-3 text-ivory">{signedIn ? "Update password" : "Send reset link"}</button>
+          ? <input name="password" type="password" minLength={8} required placeholder="New password" className="min-h-12 rounded-xl border border-warmBorder px-4 py-3 outline-none transition focus:border-olive focus:ring-4 focus:ring-terracotta/20" />
+          : <input name="email" type="email" required placeholder="Email" className="min-h-12 rounded-xl border border-warmBorder px-4 py-3 outline-none transition focus:border-olive focus:ring-4 focus:ring-terracotta/20" />}
+        <button className="mt-1 min-h-12 rounded-full bg-olive py-3 font-semibold text-ivory transition hover:bg-forestDark">{signedIn ? "Update password" : "Send reset link"}</button>
       </form>
       <p role="status" className="my-4">{msg}</p>
-      <Link href="/login" className="underline">Back to login</Link>
+      <Link href="/login" className="font-medium text-olive underline decoration-terracotta underline-offset-4">Back to login</Link>
+      </div>
     </main>
   );
 }

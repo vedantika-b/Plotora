@@ -5,16 +5,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        olive: "#163A2B",
-        ivory: "#F3EDE3",
-        sand: "#D8C5AC",
-        terracotta: "#C2A25A",
-        charcoal: "#29291F",
-        lime: "#E5E6B0",
+        olive: "#123E32",
+        forestDark: "#0B2D24",
+        sage: "#82977D",
+        ivory: "#F7F6F0",
+        sand: "#E8E5DC",
+        terracotta: "#D8B777",
+        charcoal: "#252824",
+        softGray: "#777B74",
+        warmBorder: "#E8E5DC",
       },
       fontFamily: {
-        display: ["var(--font-fraunces)", "serif"],
-        body: ["var(--font-manrope)", "sans-serif"],
+        display: ["var(--font-playfair)", "Georgia", "serif"],
+        body: ["var(--font-inter)", "sans-serif"],
       },
       maxWidth: {
         content: "1440px",

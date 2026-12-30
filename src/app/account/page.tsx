@@ -4,7 +4,7 @@ import Link from "next/link";
 import LocationPicker from "@/components/LocationPicker";
 import { supabase } from "@/lib/supabase";
 
-const box = "rounded-xl border p-3", btn = "rounded-full bg-olive px-5 py-2 text-ivory";
+const box = "min-h-11 rounded-xl border border-warmBorder bg-white p-3 outline-none transition focus:border-olive focus:ring-4 focus:ring-terracotta/20", btn = "min-h-11 rounded-full bg-olive px-5 py-2 font-semibold text-ivory transition hover:bg-forestDark";
 const FIELDS = [["plot_number", "Plot number"], ["project_name", "Project name"], ["city", "City"], ["locality", "Locality"], ["area_sqft", "Area (sq ft)"], ["price", "Price (₹)"], ["facing", "Facing"], ["contact_whatsapp", "WhatsApp with country code, digits only"], ["description", "Description"], ["dimensions", "Dimensions, e.g. 30 x 40 ft"], ["amenities", "Amenities, comma separated"]];
 
 export default function Account() {
@@ -165,19 +165,19 @@ export default function Account() {
         <p>Please <Link href="/login" className="underline">log in</Link> to see your dashboard.</p>
       ) : (
         <>
-          <div className="rise flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-olive p-6 text-ivory">
-            <div><h1 className="font-display text-3xl capitalize">{me.role} dashboard</h1><p>{me.full_name}</p></div>
-            <button className="rounded-full border border-ivory px-5 py-2" onClick={async () => { await supabase!.auth.signOut(); setRows([]); load(); }}>Log out</button>
+          <div className="rise flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-terracotta/35 bg-olive p-6 text-ivory sm:p-8">
+            <div><p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-terracotta">Jasvi Properties</p><h1 className="type-page-title font-display capitalize">{me.role} dashboard</h1><p className="mt-1 text-ivory/75">{me.full_name}</p></div>
+            <button className="min-h-11 rounded-full border border-ivory/50 px-5 py-2 text-sm font-semibold transition hover:border-terracotta hover:bg-white/10" onClick={async () => { await supabase!.auth.signOut(); setRows([]); load(); }}>Log out</button>
           </div>
-          <div className="my-5 flex flex-wrap gap-3">
-            {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={`rounded-full px-5 py-2 transition hover:-translate-y-0.5 ${tab === id ? "bg-olive text-ivory shadow-lg" : "bg-white"}`}>{label}</button>)}
+          <div className="my-5 flex flex-wrap gap-2 border-b border-warmBorder pb-4 sm:gap-3">
+            {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} className={`min-h-11 rounded-full px-4 text-sm font-medium transition hover:-translate-y-0.5 sm:px-5 ${tab === id ? "bg-olive text-ivory shadow-md" : "border border-warmBorder bg-white hover:border-terracotta"}`}>{label}</button>)}
           </div>
           <div hidden={tab !== "overview"}>
           {me.role === "admin" && (
             <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">
               {([["Sellers", users.filter((u) => u.role === "seller").length], ["Agents", users.filter((u) => u.role === "agent").length], ["Plots", rows.length], ["Projects", projects.length],
                 ...["pending", "approved", "rejected"].map((s) => [`${s} listings`, [...rows, ...projects].filter((x) => x.status === s).length])] as [string, number][]).map(([label, n]) => (
-                <div key={label} className="rounded-2xl bg-white p-4"><p className="text-3xl text-olive">{n}</p><p className="capitalize">{label}</p></div>
+                <div key={label} className="rounded-2xl border border-warmBorder bg-white p-4"><p className="font-display text-3xl text-olive">{n}</p><p className="text-sm capitalize text-softGray">{label}</p></div>
               ))}
             </div>
           )}
@@ -219,10 +219,10 @@ export default function Account() {
           <div hidden={tab !== "listings"}>
           {me.role === "admin" && <input aria-label="Search listings and users" placeholder="Search listings and users…" value={find} onChange={(e) => setFind(e.target.value)} className={`${box} w-full`} />}
           {me.role !== "buyer" && rows.filter(match).map((p) => (
-            <div key={p.id} className="my-2 rounded-xl bg-white p-4">
+            <div key={p.id} className="my-3 rounded-2xl border border-warmBorder bg-white p-4 sm:p-5">
               <Link href={`/plots/${p.id}`} className="font-bold underline">Plot {p.plot_number}{p.project_name ? `, ${p.project_name}` : ""}</Link> · {p.city} · {p.area_sqft} sq ft · ₹{p.price} · {p.type} · {p.status}
               <p className="text-sm">{p.description} WhatsApp: {p.contact_whatsapp}</p>
-              {p.pending_changes && <p className="text-sm text-terracotta">Your edit is waiting for admin approval.</p>}
+              {p.pending_changes && <p className="text-sm text-olive">Your edit is waiting for admin approval.</p>}
               {docs.filter((d) => d.property_id === p.id).map((d) => <button key={d.id} className="mr-3 underline" onClick={() => openDoc(d.path)}>{d.name}</button>)}
               {(p.status === "rejected" || p.status === "corrections") && <p className="text-sm text-red-700">Admin note: {notes.find((n) => n.listing_id === p.id)?.note}</p>}
               {me.role !== "admin" && <button className="underline" onClick={() => { setEditing({ ...p, ...p.pending_changes, availability: p.availability }); setTab("plot"); window.scrollTo(0, 0); }}>Edit</button>}
@@ -235,9 +235,9 @@ export default function Account() {
           ))}
           {me.role !== "buyer" && !rows.length && !projects.length && <p className="rounded-2xl bg-white p-8 text-center">No listings yet.</p>}
           {me.role !== "buyer" && projects.filter(match).map((p) => (
-            <div key={p.id} className="my-2 rounded-xl bg-white p-4">
+            <div key={p.id} className="my-3 rounded-2xl border border-warmBorder bg-white p-4 sm:p-5">
               <b>Project: {p.name}</b> · {p.city} · {p.type} · {p.status}<p className="text-sm">{p.description}</p>
-              {p.pending_changes && <p className="text-sm text-terracotta">An edit is waiting for admin approval.</p>}
+              {p.pending_changes && <p className="text-sm text-olive">An edit is waiting for admin approval.</p>}
               {me.role !== "admin" && <button className="underline" onClick={() => { setEditProject({ ...p, ...p.pending_changes }); setTab("project"); setTimeout(() => document.getElementById("project-form")?.scrollIntoView()); }}>Edit</button>}
               {(p.status === "rejected" || p.status === "corrections") && <p className="text-sm text-red-700">Admin note: {notes.find((n) => n.listing_id === p.id)?.note}</p>}
               {me.role === "admin" && <div className="flex gap-3">{[["approved", "Approve"], ["rejected", "Reject"], ["corrections", "Request corrections"]].map(([d, l]) => <button key={d} disabled={p.status === d} className="underline disabled:no-underline disabled:opacity-40" onClick={() => review(p.id, d, "project")}>{l}</button>)}<button className="underline" onClick={() => feature("projects", p)}>{p.featured ? "Unfeature" : "Feature"}</button><button className="underline" onClick={() => remove("projects", p.id)}>Delete</button></div>}

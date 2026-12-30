@@ -79,14 +79,14 @@ export default function Admin() {
 
   return (
     <main className="container-edit py-10">
-      <div className="mb-5 flex flex-wrap items-center gap-4">
-        <h1 className="mr-auto font-display text-3xl">Admin panel</h1>
-        <Link href="/account" className="underline">Projects, users and statistics</Link>
-        <input aria-label="Search" placeholder="Search…" value={find} onChange={(e) => setFind(e.target.value)} className="rounded-xl border p-2" />
+      <div className="mb-5 flex flex-wrap items-center gap-4 rounded-3xl border border-warmBorder bg-white p-5 sm:p-7">
+        <div className="mr-auto"><p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-olive">Jasvi Properties</p><h1 className="type-page-title font-display">Admin panel</h1></div>
+        <Link href="/account" className="inline-flex min-h-11 items-center rounded-full border border-olive px-5 text-sm font-semibold text-olive transition hover:bg-olive hover:text-ivory">Projects, users and statistics</Link>
+        <input aria-label="Search" placeholder="Search…" value={find} onChange={(e) => setFind(e.target.value)} className="min-h-11 w-full rounded-xl border border-warmBorder px-4 sm:w-auto" />
       </div>
       <p role="status">{msg}</p>
       {editing && (
-        <form key={editing.id} onSubmit={save} className="mb-5 grid gap-3 rounded-2xl bg-white p-5 md:grid-cols-4">
+        <form key={editing.id} onSubmit={save} className="mb-5 grid gap-3 rounded-3xl border border-warmBorder bg-white p-5 md:grid-cols-4">
           {[["plot_number", "Plot number"], ["project_name", "Project"], ["city", "City"], ["price", "Price (₹)"]].map(([n, label]) => (
             <label key={n} className="text-sm">{label}<input name={n} required={n !== "project_name"} type={n === "price" ? "number" : "text"} defaultValue={editing[n]} className="block w-full rounded-lg border p-2" /></label>
           ))}
@@ -118,7 +118,7 @@ export default function Admin() {
           <button className="underline" onClick={() => reviewEdit(p.id, false)}>Reject changes</button>
         </div>
       ))}
-      <div className="overflow-x-auto rounded-2xl bg-white">
+      <div className="overflow-x-auto rounded-3xl border border-warmBorder bg-white shadow-sm">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="border-b border-charcoal/10 text-charcoal/60"><tr>{head.map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
           <tbody>
@@ -133,7 +133,7 @@ export default function Admin() {
                     {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </td>
-                <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs ${p.status === "approved" ? "bg-green-100" : "bg-sand/50"}`}>{p.status === "approved" ? "Live" : "Hidden"}</span></td>
+                <td className="px-4 py-3"><span className={`rounded-full px-3 py-1 text-xs ${p.status === "approved" ? "bg-sage/20 text-olive" : "bg-sand/50 text-charcoal"}`}>{p.status === "approved" ? "Live" : "Hidden"}</span></td>
                 <td className="px-4 py-3">
                   <button aria-label={`Edit plot ${p.plot_number}`} className="mr-3" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /></button>
                   <button aria-label={`Delete plot ${p.plot_number}`} onClick={() => remove(p)}><Trash2 className="h-4 w-4 text-red-500" /></button>
@@ -145,7 +145,7 @@ export default function Admin() {
         {!shown.length && <p className="p-8 text-center">No plot listings yet.</p>}
       </div>
       <h2 className="mb-3 mt-10 font-display text-2xl">Approval history</h2>
-      <div className="overflow-x-auto rounded-2xl bg-white">
+      <div className="overflow-x-auto rounded-3xl border border-warmBorder bg-white shadow-sm">
         <table className="w-full min-w-[700px] text-left text-sm">
           <thead className="border-b border-charcoal/10 text-charcoal/60"><tr>{["Date", "Listing", "Decision", "Note", "Reviewer"].map((h) => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead>
           <tbody>

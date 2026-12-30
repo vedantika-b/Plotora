@@ -19,7 +19,7 @@ export default function LocationPicker({ lat, lng }: { lat?: number | null; lng?
       if (gone) return;
       const m = L.map(box.current!).setView(lat != null && lng != null ? [lat, lng] : [22.5, 79], lat != null ? 16 : 4);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(m);
-      pin.current = L.circleMarker([0, 0], { radius: 9, color: "#163A2B", fillColor: "#C2A25A", fillOpacity: 1 });
+      pin.current = L.circleMarker([0, 0], { radius: 9, color: "#123E32", fillColor: "#D8B777", fillOpacity: 1 });
       m.on("click", (e) => { const p = e.latlng.wrap(); pick(p.lat, p.lng); });
       watcher = new ResizeObserver(() => m.invalidateSize());
       watcher.observe(box.current!);
